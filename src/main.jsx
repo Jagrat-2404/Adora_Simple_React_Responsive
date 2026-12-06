@@ -5,10 +5,10 @@ import App from './App'
 import './styles.css'
 
 function ResponsiveParallaxProvider({ children }) {
-  const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 768px)').matches)
+  const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 1024px), (prefers-reduced-motion: reduce)').matches)
 
   useEffect(() => {
-    const mediaQuery = window.matchMedia('(max-width: 768px)')
+    const mediaQuery = window.matchMedia('(max-width: 1024px), (prefers-reduced-motion: reduce)')
     const updateViewport = () => setIsMobile(mediaQuery.matches)
 
     updateViewport()

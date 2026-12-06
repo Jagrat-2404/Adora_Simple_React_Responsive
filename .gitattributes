@@ -1,0 +1,2 @@
+# Preserve this existing CRLF stylesheet without automatic LF normalization.
+src/styles.css -text

@@ -12,6 +12,7 @@ import AboutTrustSection from '../components/AboutTrustSection'
 import AboutIndustriesSection from '../components/AboutIndustriesSection'
 import TeamSection from '../components/TeamSection'
 import Icon from '../components/Icon'
+import FounderSection from '../components/FounderSection'
 
 function About() {
   return (
@@ -72,6 +73,8 @@ function About() {
           </Parallax>
         </Container>
       </section>
+
+      <FounderSection />
 
       {/* Our Mission & 3 Growth Pillars */}
       <AboutMissionSection />
