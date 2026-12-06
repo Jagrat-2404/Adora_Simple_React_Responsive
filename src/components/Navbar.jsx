@@ -6,6 +6,7 @@ import { navigation } from '../data/siteData'
 function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
   const headerRef = useRef(null)
+  const menuButtonRef = useRef(null)
   const location = useLocation()
 
   const closeMenu = () => setMenuOpen(false)
@@ -14,6 +15,13 @@ function Navbar() {
   useEffect(() => {
     setMenuOpen(false)
   }, [location.pathname])
+
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 1025px)')
+    const handleResize = () => { if (desktop.matches) setMenuOpen(false) }
+    desktop.addEventListener('change', handleResize)
+    return () => desktop.removeEventListener('change', handleResize)
+  }, [])
 
   // Automatically close menu when clicking outside or pressing Escape
   useEffect(() => {
@@ -28,6 +36,7 @@ function Navbar() {
     const handleKeyDown = (event) => {
       if (event.key === 'Escape') {
         setMenuOpen(false)
+        menuButtonRef.current?.focus()
       }
     }
 
@@ -48,9 +57,12 @@ function Navbar() {
           <span>Adora<span>Solution</span></span>
         </Link>
         <button
+          ref={menuButtonRef}
+          type="button"
           className={`menu-button ${menuOpen ? 'is-active' : ''}`}
           onClick={() => setMenuOpen(!menuOpen)}
           aria-expanded={menuOpen}
+          aria-controls="primary-navigation"
           aria-label="Toggle navigation"
         >
           <span className="hamburger-icon" aria-hidden="true">
@@ -59,7 +71,7 @@ function Navbar() {
             <span className="hamburger-line line-3" />
           </span>
         </button>
-        <nav className={`nav-links ${menuOpen ? 'open' : ''}`}>
+        <nav id="primary-navigation" aria-label="Main navigation" data-lenis-prevent className={`nav-links ${menuOpen ? 'open' : ''}`}>
           {navigation.map(item => (
             <NavLink key={item.path} to={item.path} onClick={closeMenu}>
               {item.label}

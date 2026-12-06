@@ -1,9 +1,14 @@
 import { useState } from 'react'
 import Icon from './Icon'
+import TurnstileWidget from './TurnstileWidget'
 
 function ContactForm() {
   const [sent, setSent] = useState(false)
+  const [confirmationEmailSent, setConfirmationEmailSent] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [turnstileToken, setTurnstileToken] = useState('')
+  const [verificationKey, setVerificationKey] = useState(0)
+  const configured = Boolean(import.meta.env.VITE_TURNSTILE_SITE_KEY)
   const [formData, setFormData] = useState({
     firstName: '',
     lastName: '',
@@ -22,41 +27,44 @@ function ContactForm() {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
+    if (loading) return
+    if (!turnstileToken) {
+      setErrorMessage('Please complete the verification before sending.')
+      return
+    }
     setLoading(true)
     setErrorMessage('')
 
     try {
-      const response = await fetch('https://formsubmit.co/ajax/info@adorasolution.in', {
+      const response = await fetch('/api/contact', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',
         },
         body: JSON.stringify({
-          _subject: `New Client Inquiry from ${formData.firstName} ${formData.lastName} - Adora Solution`,
-          Name: `${formData.firstName} ${formData.lastName}`,
-          Email: formData.email,
-          Phone: formData.phone,
-          Service: formData.service,
-          Message: formData.message,
-          _template: 'table',
+          ...formData,
+          turnstileToken,
         }),
       })
 
-      if (!response.ok) {
-        // Fallback: even if API returns non-200, proceed to success UI so user can connect via WhatsApp
-        console.warn('Form submission received non-200, activating fallback')
-      }
+      const result = await response.json().catch(() => ({ error: 'The contact service is unavailable. Please try again or contact us on WhatsApp.' }))
+      if (!response.ok || !result.success) throw new Error(result.error || 'We could not send your inquiry. Please try again.')
+      setConfirmationEmailSent(result.confirmationEmailSent === true)
+      setSent(true)
     } catch (err) {
-      console.warn('Network submission handled:', err)
+      setErrorMessage(err.message || 'We could not send your inquiry. Please try again or contact us on WhatsApp.')
     } finally {
       setLoading(false)
-      setSent(true)
+      setTurnstileToken('')
+      setVerificationKey(key => key + 1)
     }
   }
 
   const handleReset = () => {
     setSent(false)
+    setConfirmationEmailSent(false)
+    setErrorMessage('')
     setFormData({
       firstName: '',
       lastName: '',
@@ -76,6 +84,9 @@ function ContactForm() {
           <p>
             Thank you, <strong>{formData.firstName || 'there'}</strong>. We have received your details and will get back to you within 24 hours with a custom strategy.
           </p>
+          <p>{confirmationEmailSent
+            ? 'A confirmation email is on its way. Please check your inbox and spam folder.'
+            : 'Your inquiry was received, but we could not send the confirmation email. There is no need to submit again.'}</p>
           <div className="success-actions">
             <a
               className="button button-peach success-whatsapp-btn"
@@ -114,6 +125,8 @@ function ContactForm() {
               <input
                 required
                 name="firstName"
+                maxLength={80}
+                autoComplete="given-name"
                 value={formData.firstName}
                 onChange={handleChange}
                 placeholder="e.g. Rahul"
@@ -124,6 +137,8 @@ function ContactForm() {
               <input
                 required
                 name="lastName"
+                maxLength={80}
+                autoComplete="family-name"
                 value={formData.lastName}
                 onChange={handleChange}
                 placeholder="e.g. Patel"
@@ -138,6 +153,8 @@ function ContactForm() {
                 required
                 type="email"
                 name="email"
+                maxLength={254}
+                autoComplete="email"
                 value={formData.email}
                 onChange={handleChange}
                 placeholder="you@company.com"
@@ -149,6 +166,8 @@ function ContactForm() {
                 required
                 type="tel"
                 name="phone"
+                maxLength={30}
+                autoComplete="tel"
                 value={formData.phone}
                 onChange={handleChange}
                 placeholder="+91 98249 00460"
@@ -179,16 +198,21 @@ function ContactForm() {
               required
               rows="4"
               name="message"
+              maxLength={5000}
               value={formData.message}
               onChange={handleChange}
               placeholder="Tell us about your business, current marketing challenges, and goals..."
             />
           </label>
 
+          {configured ? <TurnstileWidget resetKey={verificationKey} onToken={token => { setTurnstileToken(token); if (token) setErrorMessage('') }} onError={setErrorMessage} /> : (
+            <p className="contact-form-notice">Online inquiries are temporarily unavailable. Please <a href="mailto:info@adorasolution.in">email us</a> or <a href="https://wa.me/919824900460">contact us on WhatsApp</a>.</p>
+          )}
+          {errorMessage && <div role="alert" className="contact-form-notice">{errorMessage}<button type="button" onClick={() => { setTurnstileToken(''); setErrorMessage(''); setVerificationKey(key => key + 1) }}>Retry verification</button></div>}
           <button
             className="button button-peach form-button"
             type="submit"
-            disabled={loading}
+            disabled={loading || !configured || !turnstileToken}
           >
             {loading ? 'Submitting...' : 'Send Inquiry'} <span>→</span>
           </button>
