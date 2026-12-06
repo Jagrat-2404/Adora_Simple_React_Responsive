@@ -11153,7 +11153,7 @@ img {
 }
 
 .founder-section { background: var(--deep); }
-.contact-verification { margin: 20px 0; min-width: 0; }
+.contact-verification { margin: 20px 0; width: 100%; min-width: 0; }
 .contact-form-notice { padding: 14px 16px; margin: 16px 0; border: 1px solid var(--peach); border-radius: 10px; line-height: 1.6; }
 .contact-form-notice a { text-decoration: underline; }
 .contact-form-notice button { display: block; margin-top: 10px; padding: 8px 12px; border: 1px solid currentColor; border-radius: 8px; background: transparent; color: inherit; cursor: pointer; }
